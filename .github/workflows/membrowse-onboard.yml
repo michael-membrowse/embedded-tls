@@ -1,6 +1,6 @@
 name: Onboard to MemBrowse
 
-# Temporary branch: compares /summary of the two MemBrowse cores (read-only)
+# Temporary branch: compares POST /metrics of the two MemBrowse cores
 on:
   workflow_dispatch:
     inputs:
@@ -19,6 +19,6 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-      - run: python3 .github/scripts/compare_summary.py
+      - run: python3 .github/scripts/compare_metrics.py
         env:
           MEMBROWSE_API_KEY: ${{ secrets.MEMBROWSE_API_KEY }}
