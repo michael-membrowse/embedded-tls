@@ -1,62 +1,24 @@
 name: Onboard to MemBrowse
 
+# Temporary branch: compares /summary of the two MemBrowse cores (read-only)
 on:
   workflow_dispatch:
     inputs:
       num_commits:
-        description: 'Number of commits to process'
-        required: true
-        default: '100'
+        description: 'Unused here'
+        required: false
         type: string
 
+permissions:
+  contents: read
+
 jobs:
-  load-targets:
+  summary:
     runs-on: ubuntu-latest
-    outputs:
-      matrix: ${{ steps.set-matrix.outputs.matrix }}
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Load target matrix
-        id: set-matrix
-        run: echo "matrix=$(jq -c '.' .github/membrowse-targets.json)" >> $GITHUB_OUTPUT
-
-  onboard:
-    needs: load-targets
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJson(needs.load-targets.outputs.matrix) }}
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
-
-      - name: Set up Python
-        uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-
-      - name: Install packages
+      - run: python3 .github/scripts/compare_summary.py
         env:
-          GITHUB_TOKEN: ${{ github.token }}
-        run: ${{ matrix.setup_cmd }}
-
-      - name: Run MemBrowse Onboard Action
-        uses: membrowse/membrowse-action/onboard-action@80b0405afdff55581977340581241f100217ff74 # v1 ignores api_url in binary search
-        with:
-          target_name: ${{ matrix.target_name }}
-          num_commits: ${{ github.event.inputs.num_commits }}
-          build_script: ${{ matrix.build_cmd }}
-          elf: ${{ matrix.elf }}
-          ld: ${{ matrix.ld }}
-          map_file: ${{ matrix.map_file }}
-          linker_vars: ${{ matrix.linker_vars }}
-          skip_sections: ${{ matrix.skip_sections }}
-          binary_search: 'true'
-          api_key: ${{ secrets.MEMBROWSE_API_KEY }}
-          api_url: ${{ vars.MEMBROWSE_API_URL }}
+          MEMBROWSE_API_KEY: ${{ secrets.MEMBROWSE_API_KEY }}
